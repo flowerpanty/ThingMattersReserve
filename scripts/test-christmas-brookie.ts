@@ -78,6 +78,18 @@ try {
   assert.equal(christmasOrderAvailability(clock).minimumDeliveryDate, '2026-12-01');
   const earlyReceipt = await post(body({ deliveryDate: '2026-11-30', clientTime: '2026-12-02', enabled: true }));
   assert.equal(earlyReceipt.status, 400); assert.match(earlyReceipt.data.message, /2026-12-01/); assert.equal(writes, 0);
+  const closedDates = ['2026-12-04', '2026-12-11', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-25', '2026-12-26', '2026-12-27'];
+  const status = await fetch(`${base}/api/christmas-order-status`);
+  assert.equal(status.status, 200);
+  assert.deepEqual((await status.json()).unavailableDates, closedDates);
+  for (const deliveryDate of closedDates) {
+    for (const deliveryMethod of ['pickup', 'quick']) {
+      const result = await post(body({ deliveryDate, deliveryMethod, deliveryAddress: 'LOCAL FIXTURE ADDRESS' }));
+      assert.equal(result.status, 400, `${deliveryMethod} must reject ${deliveryDate}`);
+      assert.match(result.data.message, /수령이 마감/);
+    }
+  }
+  assert.equal(writes, 0, 'closed dates never create orders');
   assert.equal((await post(body({ deliveryDate: '2026-12-01' }))).status, 200, 'orders can be saved now for December 1');
   clock = new Date('2026-11-30T23:59:00+09:00');
   assert.equal(christmasOrderAvailability(clock).enabled, true);

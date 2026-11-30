@@ -3,6 +3,8 @@ import { orderOperatingSettings } from './product-catalog';
 export const CHRISTMAS_SOURCE = 'christmasBrookie';
 export const CHRISTMAS_CATALOG_VERSION = 'christmas-2026-v1';
 export const CHRISTMAS_RECEIPT_START = '2026-12-01';
+const christmasClosedReceiptDays = [4, 11, 16, 17, 18, 19, 25, 26, 27];
+const christmasClosedReceiptDates = christmasClosedReceiptDays.map(day => `2026-12-${String(day).padStart(2, '0')}`);
 export const christmasPickupTimes = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'] as const;
 export const christmasProducts = [
   { sku: 'christmas-bear-brookie', name: '곰돌이 브루키', price: 8500, composition: '곰돌이 브루키 1개' },
@@ -22,8 +24,8 @@ export function christmasOrderAvailability(now = new Date()) {
   return {
     source: CHRISTMAS_SOURCE, enabled: true, catalogVersion: CHRISTMAS_CATALOG_VERSION,
     minimumDeliveryDate,
-    unavailableDates: orderOperatingSettings.unavailableDates,
+    unavailableDates: [...new Set([...orderOperatingSettings.unavailableDates, ...christmasClosedReceiptDates])].sort(),
     pickupTimes: christmasPickupTimes,
-    message: '지금 주문할 수 있어요. 수령 희망일은 2026년 12월 1일부터 선택 가능합니다.',
+    message: `12월 ${christmasClosedReceiptDays.map(day => `${day}일`).join('·')}은 크리스마스 수령이 마감됐어요. 다른 날짜를 선택해 주세요.`,
   };
 }

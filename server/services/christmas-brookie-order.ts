@@ -24,9 +24,11 @@ export function validateChristmasRequest(input: unknown, now = new Date()) {
   if (!parsed.success) throw new ChristmasOrderError('주문 정보와 상품 수량, 수령 시간을 확인해주세요.');
   const body = parsed.data;
   const date = new Date(`${body.deliveryDate}T00:00:00Z`);
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== body.deliveryDate ||
-      body.deliveryDate < availability.minimumDeliveryDate || availability.unavailableDates.includes(body.deliveryDate)) {
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== body.deliveryDate || body.deliveryDate < availability.minimumDeliveryDate) {
     throw new ChristmasOrderError(`${availability.minimumDeliveryDate} 이후 주문 가능한 수령 날짜를 선택해주세요.`);
+  }
+  if (availability.unavailableDates.includes(body.deliveryDate)) {
+    throw new ChristmasOrderError('선택한 날짜는 수령이 마감됐어요. 다른 날짜를 선택해주세요.');
   }
   if (body.deliveryMethod === 'quick' && !body.deliveryAddress) throw new ChristmasOrderError('퀵 배송 주소를 입력해주세요.');
   if (body.deliveryMethod === 'pickup') body.deliveryAddress = '';
