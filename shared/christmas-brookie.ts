@@ -3,7 +3,7 @@ import { orderOperatingSettings } from './product-catalog';
 export const CHRISTMAS_SOURCE = 'christmasBrookie';
 export const CHRISTMAS_CATALOG_VERSION = 'christmas-2026-v1';
 export const CHRISTMAS_RECEIPT_START = '2026-12-01';
-const christmasClosedReceiptDays = [4, 11, 16, 17, 18, 19, 25, 26, 27];
+const christmasClosedReceiptDays = [9, 11, 17, 25, 26, 27];
 const christmasClosedReceiptDates = christmasClosedReceiptDays.map(day => `2026-12-${String(day).padStart(2, '0')}`);
 export const christmasPickupTimes = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'] as const;
 export const christmasProducts = [
