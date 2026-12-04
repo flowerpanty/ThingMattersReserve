@@ -469,16 +469,17 @@ export async function registerRoutes(app: Express, options: { now?: () => Date }
         type: 'addon',
         name,
         quantity,
-        price: 0,
-        options: { landingSource: 'cookieCrew', crewType, pricingPending: true },
+        price: cookiePrices.cookieCrew,
+        options: { landingSource: 'cookieCrew', crewType, unitLabel: '개' },
       }] : [];
     });
 
     const totalQuantity = orderItems.reduce((sum, item) => sum + item.quantity, 0);
-    if (totalQuantity < 12) {
-      throw new Error(`쿠키크루는 종류 합계 최소 12개부터 주문할 수 있습니다. ${12 - totalQuantity}개 더 선택해주세요.`);
+    const minimum = minimumOrderQuantities.cookieCrew;
+    if (totalQuantity < minimum) {
+      throw new Error(`쿠키크루는 종류 합계 최소 ${minimum}개부터 주문할 수 있습니다. ${minimum - totalQuantity}개 더 선택해주세요.`);
     }
-    return { orderItems, totalPrice: 0 };
+    return { orderItems, totalPrice: totalQuantity * cookiePrices.cookieCrew };
   };
 
   const terminalFlavors = ['피스타치오', '패션프루츠코코넛', '제주말차레몬', '흑임자', '커피 밀크 초콜릿', '무화과피칸'];
@@ -784,12 +785,11 @@ export async function registerRoutes(app: Express, options: { now?: () => Date }
       const body = source === CHRISTMAS_SOURCE ? validateChristmasRequest(rawBody, now()) : rawBody;
       const customer = getLandingCustomer(body);
       const built = builder(body);
-      const pricingPending = source === 'cookieCrew';
       const identity = source === CHRISTMAS_SOURCE ? christmasRequestIdentity(body) : null;
       const emailAccess = isEmailQuoteSource(source) && customer.customerEmail
         ? createEmailQuoteAccess(identity ? christmasEmailToken(body.idempotencyKey) : undefined) : null;
 
-      if (!built.orderItems.length || (!pricingPending && built.totalPrice <= 0)) {
+      if (!built.orderItems.length || built.totalPrice <= 0) {
         return res.status(400).json({ message: "주문할 상품을 선택해주세요." });
       }
 
@@ -805,7 +805,7 @@ export async function registerRoutes(app: Express, options: { now?: () => Date }
             source,
             landingSource: source,
             landingSourceLabel: sourceLabel,
-            pricingPending,
+            pricingPending: false,
             customerPhone: customer.customerPhone,
             customerEmail: customer.customerEmail,
             deliveryAddress: customer.deliveryAddress,
@@ -853,7 +853,7 @@ export async function registerRoutes(app: Express, options: { now?: () => Date }
             deliveryDate: customer.deliveryDate,
             deliveryMethod: customer.deliveryMethod,
             totalPrice: built.totalPrice,
-            pricingPending,
+            pricingPending: false,
           }).catch((error) => console.error('❌ 랜딩 주문 관리자 알림톡 실패:', error));
         }
 
@@ -869,7 +869,7 @@ export async function registerRoutes(app: Express, options: { now?: () => Date }
         message: "주문이 관리자 대시보드에 저장되었습니다.",
         orderId: order.id,
         totalPrice: order.totalPrice,
-        pricingPending,
+        pricingPending: false,
         orderItems: identity ? storedLandingQuote(order, 'christmasBrookie').items : built.orderItems,
         ...(emailAccess ? { emailQuoteToken: emailAccess.token } : {}),
       });

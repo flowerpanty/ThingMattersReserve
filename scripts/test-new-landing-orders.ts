@@ -84,18 +84,21 @@ try {
   assert.equal(butterQuote.totalAmount, 7500);
   assert.equal(butterQuote.rows[0].price, 2500);
 
-  response = await post({ source: 'cookieCrew', crewQuantities: { captain: 3, blue: 2, orange: 3, green: 4 } });
+  response = await post({ source: 'cookieCrew', crewQuantities: { captain: 3, blue: 2, orange: 3, green: 4 }, price: 1, totalPrice: 1, pricingPending: true });
   assert.equal(response.status, 200);
-  assert.equal(response.result.pricingPending, true);
-  assert(response.result.orderItems.every((item: any) => item.options.pricingPending === true));
-  assert.deepEqual(saved[2].orderItems.slice(0, 4).map((item: any) => [item.name, item.quantity]), [['쿠키기장', 3], ['쿠키블루', 2], ['쿠키오렌지', 3], ['쿠키그린', 4]]);
-  assert.equal(saved[2].orderItems.at(-1).options.pricingPending, true);
+  assert.equal(response.result.pricingPending, false);
+  assert.equal(response.result.totalPrice, 102000);
+  assert.equal(saved[2].totalPrice, 102000);
+  assert.deepEqual(saved[2].orderItems.slice(0, 4).map((item: any) => [item.name, item.quantity, item.price]),
+    [['쿠키기장', 3, 8500], ['쿠키블루', 2, 8500], ['쿠키오렌지', 3, 8500], ['쿠키그린', 4, 8500]]);
+  assert.equal(saved[2].orderItems.at(-1).options.pricingPending, false);
+  assert.equal(kakaoNotifications.at(-1).totalPrice, 102000);
   const email = (new EmailService() as any).generateLandingAdminEmailHTML({ order: saved[2], sourceLabel: '쿠키크루' });
-  assert(email.includes('가격 상담 필요'));
-  assert(!email.includes('0원'));
+  assert(email.includes('102,000원'));
+  assert(!email.includes('가격 상담 필요'));
   assert(email.includes('쿠키기장') && email.includes('쿠키블루'));
   const crewSheetRow = (googleSheetsService as any).orderToRowData(saved[2]);
-  assert.equal(crewSheetRow[23], '가격 상담 필요');
+  assert.equal(crewSheetRow[23], 102000);
   assert(crewSheetRow[26].includes('쿠키기장 3개'));
   let appendedColumns = 0;
   (googleSheetsService as any).sheets = { spreadsheets: {
@@ -123,8 +126,12 @@ try {
     assert(!sheet.getColumn(1).values.includes('비행기샌드쿠키'));
   }
   const crewExcelResponse = await fetch(`http://127.0.0.1:${address.port}/api/orders/${saved[2].id}/quote-excel`);
-  assert.equal(crewExcelResponse.status, 409);
-  assert.match((await crewExcelResponse.json()).message, /가격 상담 후/);
+  assert.equal(crewExcelResponse.status, 200);
+  const crewWorkbook = new ExcelJS.Workbook();
+  await crewWorkbook.xlsx.load(Buffer.from(await crewExcelResponse.arrayBuffer()));
+  const crewSheet = crewWorkbook.worksheets[0];
+  assert.deepEqual([6, 7, 8, 9].map(row => crewSheet.getCell(row, 3).value), [8500, 8500, 8500, 8500]);
+  assert.equal(crewSheet.getCell('D11').value, 102000);
 
   response = await post({ source: 'terminalCookie', quantity: 2, price: 1, totalPrice: 1, pricingPending: true });
   assert.equal(response.status, 200);

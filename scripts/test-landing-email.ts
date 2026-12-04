@@ -81,17 +81,17 @@ try {
     assert(message.html.includes('카카오톡 상담을 완료하지 않으면 주문이 최종 완료되지 않습니다.'));
     assert(message.html.includes('https://pf.kakao.com/_QdCaK/chat'));
     const book=new ExcelJS.Workbook();await book.xlsx.load(message.attachment.data);
-    const values=JSON.stringify(book.worksheets[0].getSheetValues());
+    assert.equal(saved.data.pricingPending, false);
+    assert(message.html.includes(saved.data.totalPrice.toLocaleString('ko-KR')+'원'));
+    const items = order.orderItems.filter((item: any) => item.type !== 'meta');
+    assert.equal(items.reduce((sum: number, item: any) => sum + item.price * item.quantity, 0), saved.data.totalPrice);
+    assert.equal(book.worksheets[0].getCell(7 + items.length, 4).value, saved.data.totalPrice);
     if (source==='cookieCrew') {
-      assert.equal(saved.data.totalPrice,0);assert.equal(saved.data.pricingPending,true);
-      assert(message.html.includes('nothingmatters 주문 상담 요청서'));assert(message.html.includes('상담 후 안내'));assert(!message.html.includes('0원'));
-      assert(values.includes('상담 후 안내'));assert(!values.includes('총 합계'));assert(!values.includes('0원'));
+      assert.equal(saved.data.totalPrice, 102000);
+      assert(message.html.includes('단가 8,500원'));
+      assert(message.html.includes('nothingmatters 견적서'));
+      assert(!message.html.includes('상담 후 안내'));
       for(const name of ['쿠키기장','쿠키블루','쿠키오렌지','쿠키그린']) assert(message.html.includes(name));
-    } else {
-      assert.equal(saved.data.pricingPending,false);assert(message.html.includes(saved.data.totalPrice.toLocaleString('ko-KR')+'원'));
-      const items=order.orderItems.filter((i:any)=>i.type!=='meta');
-      assert.equal(items.reduce((sum:number,i:any)=>sum+i.price*i.quantity,0),saved.data.totalPrice);
-      assert.equal(book.worksheets[0].getCell(7+items.length,4).value,saved.data.totalPrice);
     }
     if(source==='cookieFlight')assert.equal(saved.data.totalPrice,32000);
     if(source==='airplaneButter')assert.equal(saved.data.totalPrice,7500);

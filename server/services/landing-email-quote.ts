@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { Order, OrderItem } from '@shared/schema';
+import { isPricingPendingOrder, minimumOrderQuantities, type Order, type OrderItem } from '@shared/schema';
 import { storedBrookieAddonDetails } from '@shared/brookie-pricing';
 import { isQuickDeliveryFeeItem } from '@shared/quick-delivery-fee';
 
@@ -38,7 +38,7 @@ export function storedLandingQuote(order: Order, expectedSource?: EmailQuoteSour
   const source = metadata.landingSource;
   if (!isEmailQuoteSource(source) || (expectedSource && source !== expectedSource)) throw new Error('저장된 견적의 상품을 확인할 수 없습니다.');
   if (source === 'brookie') return { ...storedBrookieQuote(order), source, pricingPending: false };
-  const pricingPending = source === 'cookieCrew';
+  const pricingPending = isPricingPendingOrder(order);
   const allowedTypes: Record<EmailQuoteSource, string[]> = {
     brookie: ['brownie', 'addon'], cookie7: ['regular', 'packaging', 'addon'], lucky: ['fortune'],
     anniversary: ['addon'],
@@ -56,7 +56,8 @@ export function storedLandingQuote(order: Order, expectedSource?: EmailQuoteSour
   }
   const total = items.reduce((sum, item) => sum + item.quantity * item.price, 0);
   const quantity = products.filter(item => source !== 'cookie7' || item.type === 'regular').reduce((sum, item) => sum + item.quantity, 0);
-  if (!Number.isSafeInteger(total) || total !== order.totalPrice || quantity < (pricingPending ? 12 : 1)) {
+  const minimum = source === 'cookieCrew' ? minimumOrderQuantities.cookieCrew : 1;
+  if (!Number.isSafeInteger(total) || total !== order.totalPrice || quantity < minimum) {
     throw new Error('저장된 주문 항목과 총 금액 또는 수량이 일치하지 않습니다.');
   }
   return { items, metadata, source, pricingPending, total, quantity };

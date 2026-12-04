@@ -39,7 +39,7 @@ const dedicatedOrderProducts = [
   {
     name: "쿠키크루",
     description: "쿠키기장·블루·오렌지·그린을 종류별로 선택",
-    price: "합계 12개부터 · 가격 상담",
+    price: `1개 ${formatWon(cookiePrices.cookieCrew)} · 합계 12개부터`,
     image: "/public/cookie-crew-assets/cookie-crew-hero-main.webp",
     href: "/cookie-crew",
   },

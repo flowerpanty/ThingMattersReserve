@@ -3,6 +3,7 @@ export const minimumOrderQuantities = {
   brownie: 12,
   scone: 12,
   brookieLanding: 12,
+  cookieCrew: 12,
 } as const;
 
 export const orderOperatingSettings = {
@@ -43,6 +44,7 @@ export const cookiePrices = {
   airplane: 22000,
   cookieFlight: 16000,
   airplaneButter: 2500,
+  cookieCrew: 8500,
   terminalCookie: 24000,
   twoPackSet: 10500,
   singleWithDrink: 11000,
