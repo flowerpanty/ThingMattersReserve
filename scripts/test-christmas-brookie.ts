@@ -144,6 +144,24 @@ try {
   const list = await fetch(`${base}/api/orders`, { headers: { 'X-Fixture-Admin': 'yes' } });
   assert((await list.json()).some((order: any) => order.id === saved.orderId && order.orderItems.some((item: any) => item.options?.landingSource === 'christmasBrookie')));
   failSave = true; const failed = await post(body()); assert.equal(failed.status, 500); assert(!failed.data.message.includes('private')); failSave = false;
+  const beforeClosure = writes;
+  assert.equal(christmasOrderAvailability(new Date('2026-12-08T23:59:59+09:00')).enabled, true);
+  clock = new Date('2026-12-09T00:00:00+09:00');
+  const closedStatus = await (await fetch(`${base}/api/christmas-order-status`)).json();
+  assert.equal(closedStatus.enabled, false);
+  assert.equal(closedStatus.closed, true);
+  for (const deliveryMethod of ['pickup', 'quick']) {
+    for (const deliveryDate of ['2026-12-10', '2026-12-20', '2027-01-01']) {
+      const result = await post(body({ deliveryMethod, deliveryDate, deliveryAddress: 'LOCAL FIXTURE ADDRESS' }));
+      assert.equal(result.status, 409);
+      assert.equal(result.data.code, 'CHRISTMAS_ORDERS_CLOSED');
+    }
+  }
+  assert.equal(writes, beforeClosure, 'season closure does not create orders');
+  const existingQuote = await fetch(`${base}/api/orders/${saved.orderId}/quote-excel`, { headers: { 'X-Fixture-Admin': 'yes' } });
+  assert.equal(existingQuote.status, 200);
+  await existingQuote.arrayBuffer();
+  clock = new Date('2026-11-10T12:00:00+09:00');
   const landingRoot = process.env.CHRISTMAS_LANDING_ROOT;
   if (landingRoot) {
     const catalog = JSON.parse(await readFile(path.join(landingRoot, 'data/christmas-products.json'), 'utf8'));
