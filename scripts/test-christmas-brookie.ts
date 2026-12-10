@@ -161,6 +161,22 @@ try {
   const existingQuote = await fetch(`${base}/api/orders/${saved.orderId}/quote-excel`, { headers: { 'X-Fixture-Admin': 'yes' } });
   assert.equal(existingQuote.status, 200);
   await existingQuote.arrayBuffer();
+  clock = new Date('2026-12-10T00:00:00+09:00');
+  const reopenedStatus = await (await fetch(`${base}/api/christmas-order-status`)).json();
+  const reopenedDates = ['2026-12-17', '2026-12-18', '2026-12-19'];
+  assert.deepEqual(reopenedStatus.availableDates, reopenedDates);
+  assert.equal(reopenedStatus.enabled, true);
+  assert.equal(reopenedStatus.minimumDeliveryDate, '2026-12-17');
+  for (const deliveryMethod of ['pickup', 'quick']) {
+    for (const deliveryDate of reopenedDates) {
+      assert.equal((await post(body({ deliveryMethod, deliveryDate, deliveryAddress: 'LOCAL FIXTURE ADDRESS' }))).status, 200);
+    }
+    for (const deliveryDate of ['2026-12-16', '2026-12-20', '2027-01-01']) {
+      assert.equal((await post(body({ deliveryMethod, deliveryDate, deliveryAddress: 'LOCAL FIXTURE ADDRESS' }))).status, 400);
+    }
+  }
+  assert.deepEqual(christmasOrderAvailability(new Date('2026-12-18T00:00:00+09:00')).availableDates, ['2026-12-19']);
+  assert.equal(christmasOrderAvailability(new Date('2026-12-19T00:00:00+09:00')).closed, true);
   clock = new Date('2026-11-10T12:00:00+09:00');
   const landingRoot = process.env.CHRISTMAS_LANDING_ROOT;
   if (landingRoot) {

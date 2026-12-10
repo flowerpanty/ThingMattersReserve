@@ -24,6 +24,9 @@ export function validateChristmasRequest(input: unknown, now = new Date()) {
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) throw new ChristmasOrderError('주문 정보와 상품 수량, 수령 시간을 확인해주세요.');
   const body = parsed.data;
+  if (availability.availableDates && !availability.availableDates.includes(body.deliveryDate)) {
+    throw new ChristmasOrderError(availability.message);
+  }
   const date = new Date(`${body.deliveryDate}T00:00:00Z`);
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== body.deliveryDate || body.deliveryDate < availability.minimumDeliveryDate) {
     throw new ChristmasOrderError(`${availability.minimumDeliveryDate} 이후 주문 가능한 수령 날짜를 선택해주세요.`);
